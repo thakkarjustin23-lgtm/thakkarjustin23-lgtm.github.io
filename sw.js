@@ -1,4 +1,4 @@
-var CACHE = 'travellog-v1';
+var CACHE = 'travellog-v2';
 var ASSETS = [
   './',
   './index.html',
@@ -24,14 +24,41 @@ self.addEventListener('activate', function (e) {
 });
 
 self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET') return;
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var url;
+  try { url = new URL(req.url); } catch (err) { return; }
+  // Place search and road distance always go straight to the network.
+  if (url.origin !== self.location.origin) return;
+
+  var accept = req.headers.get('accept') || '';
+  var isPage = req.mode === 'navigate' || accept.indexOf('text/html') >= 0;
+
+  if (isPage) {
+    // Network first, so a new build shows up on the next open; cache is the offline fallback.
+    e.respondWith(
+      fetch(req).then(function (resp) {
+        if (resp && resp.status === 200) {
+          var copy = resp.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        }
+        return resp;
+      }).catch(function () {
+        return caches.match(req, { ignoreSearch: true }).then(function (hit) {
+          return hit || caches.match('./index.html');
+        });
+      })
+    );
+    return;
+  }
+
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
+    caches.match(req, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
-      return fetch(e.request).then(function (resp) {
+      return fetch(req).then(function (resp) {
         if (resp && resp.status === 200 && resp.type === 'basic') {
           var copy = resp.clone();
-          caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+          caches.open(CACHE).then(function (c) { c.put(req, copy); });
         }
         return resp;
       }).catch(function () {
