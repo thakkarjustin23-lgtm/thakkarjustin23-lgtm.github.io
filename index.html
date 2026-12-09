@@ -84,6 +84,7 @@ ul.list li .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:no
 .pill.out{background:#fdece3;color:#9a3412}
 .pill.auto{background:#eef0fd;color:#3730a3}
 .x{border:0;background:transparent;color:#9aa8a6;font-size:20px;line-height:1;padding:4px 2px;cursor:pointer}
+.x.editplace{font-size:13px;font-weight:700;color:var(--brand);background:#e6f0ee;border-radius:8px;padding:7px 9px;margin-right:2px;align-self:center}
 .empty{color:var(--muted);font-size:14px;text-align:center;padding:18px 10px;background:#fff;border-radius:13px;box-shadow:var(--shadow)}
 table.sum{width:100%;border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}
 table.sum td{padding:8px 2px;border-bottom:1px solid #eef2f1;font-size:15px}
@@ -1372,19 +1373,23 @@ ul.places{list-style:none;margin:10px 0 4px;padding:0}
     var input = document.getElementById(inputId);
     var list = document.getElementById(listId);
     if (!input || !list) return null;
-    var timer = null, reqSeq = 0, items = [], active = -1;
+    var timer = null, noteTimer = null, reqSeq = 0, items = [], active = -1;
 
     function close() {
+      clearTimeout(noteTimer);
       list.hidden = true;
       list.innerHTML = '';
       items = [];
       active = -1;
     }
-    function note(html) {
+    function note(html, keepOpen) {
+      clearTimeout(noteTimer);
       list.innerHTML = '<li class="ps-note">' + html + '</li>';
       list.hidden = false;
       items = [];
       active = -1;
+      // A message that will not change by itself should not sit over the buttons under it.
+      if (!keepOpen) noteTimer = setTimeout(close, 5000);
     }
     function show(results, bias) {
       items = results;
@@ -1408,7 +1413,7 @@ ul.places{list-style:none;margin:10px 0 4px;padding:0}
       if (q.length < 3) { close(); return; }
       var bias = hooks.bias ? hooks.bias() : null;
       var mine = ++reqSeq;
-      note('Searching…');
+      note('Searching…', true);
       searchPlaces(q, bias, 6).then(function (res) {
         if (mine !== reqSeq) return;
         show(res, bias);
@@ -2092,6 +2097,7 @@ ul.places{list-style:none;margin:10px 0 4px;padding:0}
         '<div class="main" data-editplace="' + escAttr(p.id) + '">' +
         '<div class="route">' + esc(p.nick || 'Place') + '</div>' +
         '<div class="meta">' + bits.join(' · ') + '</div></div>' +
+        '<button class="x editplace" data-editplace="' + escAttr(p.id) + '">Edit</button>' +
         '<button class="x" data-delplace="' + escAttr(p.id) + '" aria-label="Delete place">×</button></li>';
     }).join('');
   }
