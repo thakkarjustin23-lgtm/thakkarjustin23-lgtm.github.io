@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.thakkarjustin23_lgtm.twa",
+        "sha256_cert_fingerprints": ["AD:BD:3E:F8:41:F1:48:A6:7C:A6:8F:45:6F:BE:6C:AB:54:42:61:E8:D6:F4:73:5D:DE:D9:D9:C0:C6:31:20:91"]
+      }
+    }]
