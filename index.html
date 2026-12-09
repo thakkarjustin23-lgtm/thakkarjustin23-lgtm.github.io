@@ -120,6 +120,16 @@ nav.tabs button.on{color:var(--brand)}
 .ps-name{font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .ps-sub{font-size:12.5px;color:var(--muted);margin-top:1px;overflow-wrap:anywhere}
 .ps-dist{font-size:12px;font-weight:700;color:var(--brand);white-space:nowrap;padding-top:2px}
+.place-tabs{display:flex;gap:6px;overflow-x:auto;margin:0;padding:1px 1px 3px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.place-tabs::-webkit-scrollbar{display:none}
+.ptab{flex:0 0 auto;height:42px;padding:0 14px;border:1px solid var(--line);background:#f7faf9;border-radius:11px;
+  font:inherit;font-size:14.5px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;max-width:180px;
+  overflow:hidden;text-overflow:ellipsis}
+.ptab.on{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 2px 6px rgba(13,79,74,.24)}
+.ptab-add{width:42px;padding:0;font-size:21px;font-weight:700;line-height:1;color:var(--brand);background:#fff;border-style:dashed}
+.place-add{margin-top:10px;padding:12px;background:#f7faf9;border:1px solid var(--line);border-radius:13px}
+.places-hint{margin:8px 0 0}
+ul.places{list-style:none;margin:10px 0 4px;padding:0}
 .modal{position:fixed;inset:0;z-index:90;background:rgba(9,26,24,.55);display:flex;justify-content:center;align-items:flex-start;padding:16px;overflow:auto}
 .modal-card{background:#fff;border-radius:18px;padding:18px;width:100%;max-width:520px;margin:7vh 0 24px;box-shadow:0 18px 40px rgba(9,26,24,.3)}
 .modal-card h2{font-size:19px;margin:0 0 6px}
@@ -160,9 +170,23 @@ nav.tabs button.on{color:var(--brand)}
         <button type="button" data-v="out">Outstation</button>
       </div>
       <label class="fl">From</label>
-      <div class="ps-wrap">
-        <input type="text" id="tripFrom" placeholder="Home" autocomplete="off" autocapitalize="words">
+      <div class="place-tabs" id="placeTabs"></div>
+      <p class="hint places-hint" id="placesHint" hidden>Tap + to save a place you start trips from, like Home or Office.</p>
+      <div class="ps-wrap" style="margin-top:8px">
+        <input type="text" id="tripFrom" placeholder="Search any place" autocomplete="off" autocapitalize="words">
         <ul class="ps-list" id="fromList" hidden></ul>
+      </div>
+      <div class="place-add" id="placeAddPanel" hidden>
+        <label class="fl" style="margin-top:0">Name this place</label>
+        <input type="text" id="newNick" placeholder="Home, Office, Dad's clinic" autocomplete="off" autocapitalize="words">
+        <label class="fl">Address</label>
+        <div class="ps-wrap">
+          <input type="text" id="newAddr" placeholder="Search the address" autocomplete="off" autocapitalize="words">
+          <ul class="ps-list" id="newAddrList" hidden></ul>
+        </div>
+        <p class="hint" id="newPlaceMsg"></p>
+        <button class="primary" id="btnSaveNewPlace" style="height:48px;font-size:16px">Save place</button>
+        <button class="ghost small" id="btnCancelNewPlace">Cancel</button>
       </div>
       <label class="fl">To</label>
       <div class="ps-wrap">
@@ -250,15 +274,19 @@ nav.tabs button.on{color:var(--brand)}
   <!-- SETUP -->
   <section id="view-setup" class="view">
     <div class="card">
-      <h3>Starting address</h3>
-      <p class="hint" style="margin-top:0">Trips fill in the km from here, unless you change the From field.</p>
-      <label class="fl">Home or office</label>
+      <h3>Saved places</h3>
+      <p class="hint" style="margin-top:0">The places your trips start from. Each one is a tab on the trip form, and picking one fills in the km.</p>
+      <ul class="list places" id="placesList"></ul>
+      <label class="fl" id="placeFormTitle">Add a place</label>
+      <input type="text" id="placeNick" placeholder="Home, Office, Dad's clinic" autocomplete="off" autocapitalize="words">
+      <label class="fl">Address</label>
       <div class="ps-wrap">
-        <input type="text" id="baseEdit" placeholder="Search your address" autocomplete="off" autocapitalize="words">
-        <ul class="ps-list" id="baseEditList" hidden></ul>
+        <input type="text" id="placeAddr" placeholder="Search the address" autocomplete="off" autocapitalize="words">
+        <ul class="ps-list" id="placeAddrList" hidden></ul>
       </div>
-      <button class="ghost small" id="btnSaveBase">Save address</button>
-      <p class="hint" id="baseEditMsg"></p>
+      <button class="ghost small" id="btnSavePlace">Save place</button>
+      <button class="ghost small" id="btnCancelPlaceEdit" hidden>Cancel edit</button>
+      <p class="hint" id="placeMsg"></p>
     </div>
     <div class="card">
       <h3>Employee details</h3>
@@ -281,16 +309,18 @@ nav.tabs button.on{color:var(--brand)}
 
 <div class="modal" id="baseModal" hidden>
   <div class="modal-card">
-    <h2>Where do your trips start?</h2>
-    <p class="hint" style="margin-top:0">One time only. Search your home or office address and pick it from the list. After that, picking a place in a trip fills in the kilometres for you.</p>
-    <label class="fl">Starting address</label>
+    <h2>Add your first place</h2>
+    <p class="hint" style="margin-top:0">Save the place your trips usually start from. It becomes a tab on the trip form, and picking a place to go fills in the kilometres for you. You can add more places later.</p>
+    <label class="fl">Name it</label>
+    <input type="text" id="firstNick" placeholder="Home" autocomplete="off" autocapitalize="words">
+    <label class="fl">Address</label>
     <div class="ps-wrap">
       <input type="text" id="baseInput" placeholder="Search your address" autocomplete="off" autocapitalize="words">
       <ul class="ps-list" id="baseList" hidden></ul>
     </div>
-    <p class="hint" id="basePick"></p>
-    <button class="primary" id="btnBaseSave">Save and continue</button>
-    <button class="ghost" id="btnBaseSkip">Not now</button>
+    <p class="hint" id="firstPlaceMsg"></p>
+    <button class="primary" id="btnFirstSave">Save place</button>
+    <button class="ghost" id="btnFirstSkip">Not now</button>
   </div>
 </div>
 
@@ -906,9 +936,12 @@ nav.tabs button.on{color:var(--brand)}
   var amtTouched = false;
   var fromPlace = null;       // place picked (or looked up) for the From field
   var toPlace = null;         // place picked for the To field
-  var basePickPlace = null;   // place picked in the first-run box
-  var baseEditPick = null;    // place picked in the Setup box
-  var fromSearch = null, toSearch = null, baseSearch = null, baseEditSearch = null;
+  var firstPick = null;       // place picked in the first-run box
+  var setupPick = null;       // place picked in the Setup card
+  var formPick = null;        // place picked in the + panel on the trip form
+  var fromPlaceId = null;     // saved place whose tab is active on the trip form
+  var editPlaceId = null;     // saved place being edited in Setup
+  var fromSearch = null, toSearch = null, firstSearch = null, setupSearch = null, formSearch = null;
 
   // ---------- storage ----------
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -925,6 +958,7 @@ nav.tabs button.on{color:var(--brand)}
         }
       }
     } catch (e) { storageOK = false; }
+    migratePlaces();
   }
 
   function saveState() {
@@ -1049,12 +1083,105 @@ nav.tabs button.on{color:var(--brand)}
   ];
   var lastFallback = 0;
 
-  function basePoint() {
-    var b = state.settings.base;
-    if (!b || b.lat == null || b.lon == null) return null;
-    var lat = Number(b.lat), lon = Number(b.lon);
+  // ---------- saved places (Home, Office, Dad's clinic …) ----------
+  function placeList() {
+    if (!Array.isArray(state.settings.places)) state.settings.places = [];
+    return state.settings.places;
+  }
+
+  // A phone that already had the single starting address keeps it as the first place.
+  function migratePlaces() {
+    var st = state.settings;
+    if (!Array.isArray(st.places)) {
+      st.places = [];
+      var b = st.base;
+      if (b && b.label) {
+        st.places.push({
+          id: uid(), nick: 'Home', label: String(b.label),
+          lat: b.lat == null ? null : Number(b.lat),
+          lon: b.lon == null ? null : Number(b.lon)
+        });
+      }
+    }
+    if (st.placesSetupDone == null) st.placesSetupDone = st.places.length > 0 || st.baseSetupDone === true;
+  }
+
+  function placePoint(p) {
+    if (!p || p.lat == null || p.lon == null) return null;
+    var lat = Number(p.lat), lon = Number(p.lon);
     if (!isFinite(lat) || !isFinite(lon)) return null;
-    return { label: b.label || '', lat: lat, lon: lon };
+    return { label: p.label || p.nick || '', lat: lat, lon: lon };
+  }
+
+  // Where searches lean towards, and the fallback start of a trip.
+  function basePoint() {
+    var list = placeList();
+    for (var i = 0; i < list.length; i++) {
+      var pt = placePoint(list[i]);
+      if (pt) return pt;
+    }
+    return null;
+  }
+
+  function placeById(id) {
+    var list = placeList();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  function placeIdForLabel(label) {
+    var want = String(label || '').trim().toLowerCase();
+    if (!want) return null;
+    var list = placeList();
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].label || '').trim().toLowerCase() === want) return list[i].id;
+    }
+    return null;
+  }
+
+  function savePlace(nick, p, editId) {
+    var list = placeList();
+    var rec = {
+      id: editId || uid(),
+      nick: String(nick || '').trim() || 'Place',
+      label: String((p && (p.label || p.name)) || '').trim(),
+      lat: (p && p.lat != null && isFinite(Number(p.lat))) ? Number(p.lat) : null,
+      lon: (p && p.lon != null && isFinite(Number(p.lon))) ? Number(p.lon) : null
+    };
+    var at = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].id === rec.id) at = i;
+    if (at >= 0) list[at] = rec; else list.push(rec);
+    state.settings.placesSetupDone = true;
+    saveState();
+    renderPlaceTabs();
+    renderSetupPlaces();
+    return rec;
+  }
+
+  function removePlace(id) {
+    var gone = placeById(id);
+    state.settings.places = placeList().filter(function (x) { return x.id !== id; });
+    if (fromPlaceId === id) {
+      fromPlaceId = null;
+      var inp = document.getElementById('tripFrom');
+      if (inp && gone && inp.value.trim() === String(gone.label || '').trim()) { inp.value = ''; fromPlace = null; }
+    }
+    if (editPlaceId === id) cancelPlaceEdit();
+    saveState();
+    renderPlaceTabs();
+    renderSetupPlaces();
+    toast('Place removed');
+  }
+
+  // Pick a place from the list, or look the typed address up.
+  function lookupAddress(text, pick) {
+    if (pick) return Promise.resolve(pick);
+    var q = String(text || '').trim();
+    if (!q) return Promise.reject(new Error('empty'));
+    return searchPlaces(q, basePoint(), 1).then(function (list) {
+      if (list && list[0]) return list[0];
+      throw new Error('none');
+    });
   }
 
   function fetchJSON(url, ms) {
@@ -1357,7 +1484,7 @@ nav.tabs button.on{color:var(--brand)}
     showKmHint('Working out the road distance…');
     resolveFromPoint().then(function (from) {
       if (!from) {
-        showKmHint('Add your starting address in Setup to fill the km for you, or type it.', true);
+        showKmHint('Save a place in Setup, or type where you started, to fill the km for you.', true);
         return null;
       }
       return roadRoute(from, to).then(function (route) {
@@ -1565,6 +1692,8 @@ nav.tabs button.on{color:var(--brand)}
     amtTouched = false;
     fromPlace = null;
     toPlace = null;
+    fromPlaceId = null;
+    renderPlaceTabs();
     document.getElementById('tripFrom').value = '';
     document.getElementById('tripTo').value = '';
     document.getElementById('tripKm').value = '';
@@ -1585,6 +1714,9 @@ nav.tabs button.on{color:var(--brand)}
     setSeg('segSection', t.section === 'out' ? 'out' : 'local');
     setSeg('segMode', t.mode || 'CAR');
     document.getElementById('tripFrom').value = t.frm || '';
+    fromPlaceId = placeIdForLabel(t.frm);
+    fromPlace = fromPlaceId ? placePoint(placeById(fromPlaceId)) : null;
+    renderPlaceTabs();
     document.getElementById('tripTo').value = t.to || '';
     document.getElementById('tripKm').value = t.km == null ? '' : t.km;
     document.getElementById('tripAmt').value = t.amt == null ? '' : t.amt;
@@ -1626,6 +1758,8 @@ nav.tabs button.on{color:var(--brand)}
     document.getElementById('tripDate').value = date;
     document.getElementById('tripFrom').value = nextFrom;
     fromPlace = nextFromPlace;
+    fromPlaceId = nextFromPlace ? placeIdForLabel(nextFrom) : null;
+    renderPlaceTabs();
     setSeg('segMode', mode);
     setSeg('segSection', rec.section);
     renderAll();
@@ -1841,104 +1975,228 @@ nav.tabs button.on{color:var(--brand)}
       try { data = JSON.parse(fr.result); } catch (e) { toast('That file is not a backup.', true); return; }
       if (!data || !Array.isArray(data.trips) || !Array.isArray(data.bills)) { toast('That file is not a backup.', true); return; }
       state.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings || {});
+      migratePlaces();
       state.trips = data.trips;
       state.bills = data.bills;
       saveState();
       var photos = data.photos || {};
       Promise.all(Object.keys(photos).map(function (id) { return photoPut(id, dataURLToBlob(photos[id])); })).then(function () {
+        fromPlaceId = null;
         renderAll();
         fillSetup();
-        applyBaseToForm();
+        renderPlaceTabs();
+        applyDefaultPlaceToForm();
         toast('Backup restored: ' + state.trips.length + ' trips, ' + state.bills.length + ' bills');
       });
     };
     fr.readAsText(file);
   }
 
-  // ---------- starting address ----------
-  function commitBase(place) {
-    state.settings.base = {
-      label: place.label || place.name || '',
-      lat: place.lat == null ? null : Number(place.lat),
-      lon: place.lon == null ? null : Number(place.lon)
-    };
-    state.settings.baseSetupDone = true;
-    saveState();
-    renderHeader();
-    fillSetup();
-    applyBaseToForm();
+  // ---------- saved places: tabs on the trip form and the Setup list ----------
+  function renderPlaceTabs() {
+    var box = document.getElementById('placeTabs');
+    if (!box) return;
+    var list = placeList();
+    var keep = box.scrollLeft;
+    box.innerHTML = list.map(function (p) {
+      var on = p.id === fromPlaceId;
+      return '<button type="button" class="ptab' + (on ? ' on' : '') + '" data-place="' + escAttr(p.id) + '">' +
+        esc(p.nick || 'Place') + '</button>';
+    }).join('') +
+      '<button type="button" class="ptab ptab-add" data-addplace="1" aria-label="Add a place">+</button>';
+    box.scrollLeft = keep;
+    var hint = document.getElementById('placesHint');
+    if (hint) hint.hidden = list.length > 0;
   }
 
-  function applyBaseToForm() {
-    var base = basePoint();
-    if (!base) return;
-    var el = document.getElementById('tripFrom');
-    if (el && !el.value.trim()) {
-      el.value = base.label || '';
-      fromPlace = base;
-    }
+  function selectFromPlace(id) {
+    var p = placeById(id);
+    if (!p) return;
+    fromPlaceId = id;
+    fromPlace = placePoint(p) || { label: p.label || p.nick || '', lat: null, lon: null };
+    var inp = document.getElementById('tripFrom');
+    if (inp) inp.value = p.label || p.nick || '';
+    if (fromSearch) fromSearch.close();
+    renderPlaceTabs();
+    if (toPlace && toPlace.lat != null && isFinite(toPlace.lat)) fillKmFor(toPlace);
+    else showKmHint('');
   }
 
-  function openBaseModal() {
-    basePickPlace = null;
-    var base = basePoint();
-    document.getElementById('baseInput').value = base ? (base.label || '') : '';
-    document.getElementById('basePick').textContent = '';
+  // A trip form left empty starts from the first saved place.
+  function applyDefaultPlaceToForm() {
+    var inp = document.getElementById('tripFrom');
+    if (!inp || inp.value.trim()) return;
+    var list = placeList();
+    if (list.length) selectFromPlace(list[0].id);
+  }
+
+  function openFirstPlaceModal() {
+    firstPick = null;
+    var nick = document.getElementById('firstNick');
+    if (nick) nick.value = 'Home';
+    var addr = document.getElementById('baseInput');
+    if (addr) addr.value = '';
+    document.getElementById('firstPlaceMsg').textContent = '';
     document.getElementById('baseModal').hidden = false;
-    setTimeout(function () { document.getElementById('baseInput').focus(); }, 120);
+    setTimeout(function () { if (addr) addr.focus(); }, 120);
   }
 
   function closeBaseModal() {
     document.getElementById('baseModal').hidden = true;
-    if (baseSearch) baseSearch.close();
+    if (firstSearch) firstSearch.close();
   }
 
-  function saveBaseFromModal() {
-    var input = document.getElementById('baseInput');
-    var text = input.value.trim();
-    var finish = function (p) {
-      commitBase(p);
+  function saveFirstPlace() {
+    var nickEl = document.getElementById('firstNick');
+    var addrEl = document.getElementById('baseInput');
+    var msg = document.getElementById('firstPlaceMsg');
+    var nick = nickEl.value.trim() || 'Home';
+    var text = addrEl.value.trim();
+    if (!text && !firstPick) { msg.textContent = 'Search your address and pick it from the list.'; addrEl.focus(); return; }
+    msg.textContent = 'Saving…';
+    lookupAddress(text, firstPick).then(function (p) {
+      var rec = savePlace(nick, p);
+      firstPick = null;
       closeBaseModal();
-      toast('Starting address saved');
-    };
-    if (basePickPlace) { finish(basePickPlace); return; }
-    if (!text) { toast('Type your address, or pick one from the list.', true); input.focus(); return; }
-    toast('Looking that address up…');
-    searchPlaces(text, null, 1).then(function (list) {
-      if (list && list[0]) { finish(list[0]); return; }
-      throw new Error('none');
+      selectFromPlace(rec.id);
+      toast(nick + ' saved');
     }).catch(function () {
-      commitBase({ label: text, lat: null, lon: null });
+      if (!text) { msg.textContent = 'Search your address and pick it from the list.'; return; }
+      var rec = savePlace(nick, { label: text, lat: null, lon: null });
+      firstPick = null;
       closeBaseModal();
-      toast('Address saved. Pick one from the list in Setup to get the km filled in.', true);
+      selectFromPlace(rec.id);
+      toast('Saved without a map position. Pick the address from the list in Setup so the km fills in.', true);
     });
   }
 
-  function skipBase() {
-    state.settings.baseSetupDone = true;
+  function skipFirstPlace() {
+    state.settings.placesSetupDone = true;
     saveState();
     closeBaseModal();
-    toast('You can add your starting address in Setup anytime');
+    toast('You can add places anytime from Setup');
   }
 
-  function saveBaseFromSetup() {
-    var input = document.getElementById('baseEdit');
-    var msg = document.getElementById('baseEditMsg');
-    var text = input.value.trim();
-    var finish = function (p, note) {
-      commitBase(p);
-      input.value = p.label || '';
-      msg.textContent = note || ('Saved: ' + (p.label || ''));
+  function renderSetupPlaces() {
+    var ul = document.getElementById('placesList');
+    if (!ul) return;
+    var list = placeList();
+    if (!list.length) {
+      ul.innerHTML = '<li class="empty" style="display:block">No saved places yet. Add Home or Office below.</li>';
+      return;
+    }
+    ul.innerHTML = list.map(function (p) {
+      var bits = [p.label ? esc(p.label) : 'No address yet'];
+      if (p.lat == null) bits.push('no map position');
+      return '<li data-id="' + escAttr(p.id) + '">' +
+        '<div class="main" data-editplace="' + escAttr(p.id) + '">' +
+        '<div class="route">' + esc(p.nick || 'Place') + '</div>' +
+        '<div class="meta">' + bits.join(' · ') + '</div></div>' +
+        '<button class="x" data-delplace="' + escAttr(p.id) + '" aria-label="Delete place">×</button></li>';
+    }).join('');
+  }
+
+  function startPlaceEdit(id) {
+    var p = placeById(id);
+    if (!p) return;
+    editPlaceId = id;
+    setupPick = null;
+    document.getElementById('placeNick').value = p.nick || '';
+    document.getElementById('placeAddr').value = p.label || '';
+    document.getElementById('placeMsg').textContent = 'Editing ' + (p.nick || 'place') + '. Change the name or the address.';
+    document.getElementById('btnSavePlace').textContent = 'Update place';
+    document.getElementById('btnCancelPlaceEdit').hidden = false;
+    document.getElementById('placeNick').focus();
+  }
+
+  function cancelPlaceEdit() {
+    editPlaceId = null;
+    setupPick = null;
+    var nick = document.getElementById('placeNick');
+    var addr = document.getElementById('placeAddr');
+    if (nick) nick.value = '';
+    if (addr) addr.value = '';
+    var msg = document.getElementById('placeMsg');
+    if (msg) msg.textContent = '';
+    document.getElementById('btnSavePlace').textContent = 'Save place';
+    document.getElementById('btnCancelPlaceEdit').hidden = true;
+    if (setupSearch) setupSearch.close();
+  }
+
+  function savePlaceFromSetup() {
+    var nickEl = document.getElementById('placeNick');
+    var addrEl = document.getElementById('placeAddr');
+    var msg = document.getElementById('placeMsg');
+    var nick = nickEl.value.trim();
+    var text = addrEl.value.trim();
+    var editId = editPlaceId;
+    var old = editId ? placeById(editId) : null;
+    if (!nick) { msg.textContent = 'Give the place a name, like Home or Office.'; nickEl.focus(); return; }
+    if (!text && !setupPick) { msg.textContent = 'Search the address and pick it from the list.'; addrEl.focus(); return; }
+    var done = function (p, note) {
+      savePlace(nick, p, editId);
+      editPlaceId = null;
+      setupPick = null;
+      nickEl.value = '';
+      addrEl.value = '';
+      document.getElementById('btnSavePlace').textContent = 'Save place';
+      document.getElementById('btnCancelPlaceEdit').hidden = true;
+      msg.textContent = note;
+      toast(note);
     };
-    if (baseEditPick) { var p = baseEditPick; baseEditPick = null; finish(p); return; }
-    if (!text) { msg.textContent = 'Type your address first.'; return; }
-    msg.textContent = 'Looking that up…';
-    searchPlaces(text, null, 1).then(function (list) {
-      if (list && list[0]) finish(list[0]);
-      else throw new Error('none');
+    msg.textContent = 'Saving…';
+    // Only the name changed: keep the address and its map position as they are.
+    if (old && !setupPick && text === String(old.label || '').trim()) {
+      done({ label: old.label, lat: old.lat, lon: old.lon }, 'Saved: ' + nick);
+      return;
+    }
+    lookupAddress(text, setupPick).then(function (p) {
+      done(p, 'Saved: ' + nick);
     }).catch(function () {
-      finish({ label: text, lat: null, lon: null },
-        'Saved, but without a map position, so the km can\'t be filled. Pick one from the list to fix that.');
+      if (!text) { msg.textContent = 'Search the address and pick it from the list.'; return; }
+      done({ label: text, lat: null, lon: null },
+        'Saved ' + nick + ', but without a map position, so the km can\'t be filled. Pick the address from the list to fix that.');
+    });
+  }
+
+  function openPlaceAddPanel() {
+    var panel = document.getElementById('placeAddPanel');
+    if (!panel) return;
+    panel.hidden = false;
+    formPick = null;
+    document.getElementById('newNick').value = '';
+    document.getElementById('newAddr').value = '';
+    document.getElementById('newPlaceMsg').textContent = '';
+    document.getElementById('newNick').focus();
+  }
+
+  function closePlaceAddPanel() {
+    var panel = document.getElementById('placeAddPanel');
+    if (panel) panel.hidden = true;
+    formPick = null;
+    if (formSearch) formSearch.close();
+  }
+
+  function savePlaceFromForm() {
+    var nickEl = document.getElementById('newNick');
+    var addrEl = document.getElementById('newAddr');
+    var msg = document.getElementById('newPlaceMsg');
+    var nick = nickEl.value.trim();
+    var text = addrEl.value.trim();
+    if (!nick) { msg.textContent = 'Give the place a name, like Home or Office.'; nickEl.focus(); return; }
+    if (!text && !formPick) { msg.textContent = 'Search the address and pick it from the list.'; addrEl.focus(); return; }
+    msg.textContent = 'Saving…';
+    var done = function (p, note) {
+      var rec = savePlace(nick, p);
+      closePlaceAddPanel();
+      selectFromPlace(rec.id);
+      toast(note);
+    };
+    lookupAddress(text, formPick).then(function (p) {
+      done(p, nick + ' saved');
+    }).catch(function () {
+      if (!text) { msg.textContent = 'Search the address and pick it from the list.'; return; }
+      done({ label: text, lat: null, lon: null }, nick + ' saved, but the km can\'t be filled without a map position');
     });
   }
 
@@ -1948,9 +2206,7 @@ nav.tabs button.on{color:var(--brand)}
     document.getElementById('setDesig').value = state.settings.designation || '';
     document.getElementById('setLoc').value = state.settings.location || '';
     document.getElementById('setRate').value = state.settings.rate == null ? 5 : state.settings.rate;
-    var base = state.settings.base;
-    var be = document.getElementById('baseEdit');
-    if (be) be.value = base && base.label ? base.label : '';
+    renderSetupPlaces();
   }
 
   function saveSetup() {
@@ -2022,33 +2278,61 @@ nav.tabs button.on{color:var(--brand)}
 
     fromSearch = placeSearchWidget('tripFrom', 'fromList', {
       bias: function () { return basePoint(); },
-      type: function () { fromPlace = null; },
-      pick: function (p) { fromPlace = p; if (toPlace) fillKmFor(toPlace); }
+      type: function () { fromPlace = null; if (fromPlaceId) { fromPlaceId = null; renderPlaceTabs(); } },
+      pick: function (p) {
+        fromPlace = p;
+        fromPlaceId = placeIdForLabel(p.label);
+        renderPlaceTabs();
+        if (toPlace) fillKmFor(toPlace);
+      }
     });
     toSearch = placeSearchWidget('tripTo', 'toList', {
       bias: function () { return fromPlace || basePoint(); },
       type: function () { toPlace = null; },
       pick: function (p) { toPlace = p; fillKmFor(p); }
     });
-    baseSearch = placeSearchWidget('baseInput', 'baseList', {
+    firstSearch = placeSearchWidget('baseInput', 'baseList', {
       bias: function () { return basePoint(); },
-      type: function () { basePickPlace = null; document.getElementById('basePick').textContent = ''; },
+      type: function () { firstPick = null; document.getElementById('firstPlaceMsg').textContent = ''; },
       pick: function (p) {
-        basePickPlace = p;
-        document.getElementById('basePick').textContent = 'Picked: ' + p.label + '. Tap Save and continue.';
+        firstPick = p;
+        document.getElementById('firstPlaceMsg').textContent = 'Picked: ' + p.label + '. Tap Save place.';
       }
     });
-    baseEditSearch = placeSearchWidget('baseEdit', 'baseEditList', {
+    setupSearch = placeSearchWidget('placeAddr', 'placeAddrList', {
       bias: function () { return basePoint(); },
-      type: function () { baseEditPick = null; },
+      type: function () { setupPick = null; },
       pick: function (p) {
-        baseEditPick = p;
-        document.getElementById('baseEditMsg').textContent = 'Picked: ' + p.label + '. Tap Save address.';
+        setupPick = p;
+        document.getElementById('placeMsg').textContent = 'Picked: ' + p.label + '. Tap Save place.';
       }
     });
-    document.getElementById('btnBaseSave').addEventListener('click', saveBaseFromModal);
-    document.getElementById('btnBaseSkip').addEventListener('click', skipBase);
-    document.getElementById('btnSaveBase').addEventListener('click', saveBaseFromSetup);
+    formSearch = placeSearchWidget('newAddr', 'newAddrList', {
+      bias: function () { return basePoint(); },
+      type: function () { formPick = null; },
+      pick: function (p) {
+        formPick = p;
+        document.getElementById('newPlaceMsg').textContent = 'Picked: ' + p.label + '. Tap Save place.';
+      }
+    });
+    document.getElementById('btnFirstSave').addEventListener('click', saveFirstPlace);
+    document.getElementById('btnFirstSkip').addEventListener('click', skipFirstPlace);
+    document.getElementById('btnSavePlace').addEventListener('click', savePlaceFromSetup);
+    document.getElementById('btnCancelPlaceEdit').addEventListener('click', cancelPlaceEdit);
+    document.getElementById('placeTabs').addEventListener('click', function (e) {
+      var add = e.target.closest('[data-addplace]');
+      if (add) { openPlaceAddPanel(); return; }
+      var b = e.target.closest('[data-place]');
+      if (b) selectFromPlace(b.getAttribute('data-place'));
+    });
+    document.getElementById('btnSaveNewPlace').addEventListener('click', savePlaceFromForm);
+    document.getElementById('btnCancelNewPlace').addEventListener('click', closePlaceAddPanel);
+    document.getElementById('placesList').addEventListener('click', function (e) {
+      var del = e.target.closest('[data-delplace]');
+      if (del) { armDelete(del, function () { removePlace(del.getAttribute('data-delplace')); }); return; }
+      var ed = e.target.closest('[data-editplace]');
+      if (ed) startPlaceEdit(ed.getAttribute('data-editplace'));
+    });
     document.getElementById('btnCancelEdit').addEventListener('click', function () { clearTripForm(); renderDay(); });
     document.getElementById('dayList').addEventListener('click', function (e) {
       var del = e.target.closest('[data-del]');
@@ -2132,8 +2416,9 @@ nav.tabs button.on{color:var(--brand)}
     wire();
     showStorageBanner();
     renderAll();
-    applyBaseToForm();
-    if (!state.settings.baseSetupDone) openBaseModal();
+    renderPlaceTabs();
+    applyDefaultPlaceToForm();
+    if (!state.settings.placesSetupDone) openFirstPlaceModal();
     var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.navigator.standalone;
     var iosHint = document.getElementById('iosHint');
     if (iosHint && isIOS) iosHint.hidden = false;
@@ -2152,7 +2437,7 @@ nav.tabs button.on{color:var(--brand)}
     tripAmount: tripAmount, addTrip: addTrip, addBill: addBill, exportExcel: exportExcel,
     setMonth: function (m) { curMonth = m; renderAll(); }, getMonth: function () { return curMonth; },
     renderAll: renderAll, switchView: switchView, backup: backup, restore: restore,
-    saveState: saveState, searchPlaces: searchPlaces, roadRoute: roadRoute
+    saveState: saveState, searchPlaces: searchPlaces, roadRoute: roadRoute, placeList: placeList
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

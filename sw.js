@@ -1,4 +1,4 @@
-var CACHE = 'travellog-v2';
+var CACHE = 'travellog-v3';
 var ASSETS = [
   './',
   './index.html',
